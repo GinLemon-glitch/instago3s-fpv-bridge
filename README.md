@@ -1,5 +1,8 @@
 # GO3S FPV Bridge
 
+[![Build](https://github.com/GinLemon-glitch/instago3s-fpv-bridge/actions/workflows/build.yml/badge.svg)](https://github.com/GinLemon-glitch/instago3s-fpv-bridge/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Bridge BLE tra una **Insta360 GO 3S** e una **flight controller FPV**, basato su ESP32-C3. Il firmware simula un telecomando BLE Insta360 e automatizza la gestione della camera in base allo stato del drone letto via MSP.
 
 > **Fuori di testa con un saldatore in mano: progetto cose inutili con ESP32, droni e luci wireless. Se funziona, era un effetto collaterale.**
@@ -34,7 +37,21 @@ Bridge BLE tra una **Insta360 GO 3S** e una **flight controller FPV**, basato su
 | FC TX (ESP RX) | GPIO20 |
 | Baud | 115200 8N1 |
 
-Configurabile in `FCInterface.h` (`FC_RX_PIN`, `FC_TX_PIN`, `FC_BAUD`).
+Configurabile in [`firmware/src/fc/FCInterface.h`](firmware/src/fc/FCInterface.h) (`FC_RX_PIN`, `FC_TX_PIN`, `FC_BAUD`).
+
+---
+
+## Compilazione e flash
+
+Serve [PlatformIO](https://platformio.org/) (estensione VS Code o CLI).
+
+```bash
+cd firmware
+pio run                                              # compila
+pio run -t upload                                    # flash via USB
+pio run -e sparkfun_pro_micro_esp32c3_ota -t upload  # flash via OTA (connesso all'AP GO3S-CAM-BRIDGE)
+pio device monitor                                   # monitor seriale 115200
+```
 
 ---
 
@@ -71,40 +88,34 @@ Configurabile in `FCInterface.h` (`FC_RX_PIN`, `FC_TX_PIN`, `FC_BAUD`).
 - Password: `12345678`
 - In alternativa: upload `.bin` da `/ota` nella WebUI.
 
+> ⚠️ `12345678` è la password di default, uguale per tutti quelli che usano questo firmware. Per cambiarla modifica `firmware/src/web/WebUI.h` (WiFi AP), `firmware/src/main.cpp` (`ArduinoOTA.setPassword`) e `--auth` in `firmware/platformio.ini`.
+
 ---
 
 ## Struttura del repository
 
+```
+.
 ├── README.md
 ├── LICENSE
-├── src/
-│ ├── main.cpp
-│ ├── Version.h
-│ ├── camera/
-│ │ ├── CameraBLE.cpp
-│ │ └── CameraBLE.h
-│ ├── fc/
-│ │ ├── FCInterface.cpp
-│ │ └── FCInterface.h
-│ ├── bridge/
-│ │ ├── CameraBridge.cpp
-│ │ └── CameraBridge.h
-│ ├── autorun/
-│ │ ├── AutoRun.cpp
-│ │ └── AutoRun.h
-│ ├── osd/
-│ │ ├── CameraOSD.cpp
-│ │ └── CameraOSD.h
-│ ├── web/
-│ │ ├── WebUI.cpp
-│ │ └── WebUI.h
-│ └── led/
-│ ├── LedStatus.cpp
-│ └── LedStatus.h
-└── docs/
-├── PROTOCOL_CE81.md
-└── PROTOCOL_CE82.md
-
+├── .github/workflows/build.yml   # build automatica a ogni push
+├── docs/
+│   ├── PROTOCOL_CE81.md          # camera → remote (telemetria)
+│   └── PROTOCOL_CE82.md          # remote → camera (comandi)
+└── firmware/                     # progetto PlatformIO
+    ├── platformio.ini
+    ├── partitions.csv
+    └── src/
+        ├── main.cpp
+        ├── Version.h
+        ├── camera/    CameraBLE.cpp/.h     # link BLE con la GO 3S
+        ├── fc/        FCInterface.cpp/.h   # MSP verso la flight controller
+        ├── bridge/    CameraBridge.cpp/.h
+        ├── autorun/   AutoRun.cpp/.h       # logica ARM/DISARM
+        ├── osd/       CameraOSD.cpp/.h     # messaggi OSD Betaflight
+        ├── web/       WebUI.cpp/.h         # WebUI + OTA
+        └── led/       LedStatus.cpp/.h
+```
 
 ---
 
