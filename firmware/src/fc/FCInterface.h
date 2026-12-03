@@ -45,6 +45,12 @@ public:
 
     uint8_t getRcChannelCount() const;
 
+
+    // Diagnostica per la pagina LOGS della web UI
+    uint32_t getGoodReplies() const;
+    uint32_t getCrcErrors() const;
+    String getApiVersionText() const;   // "" finche' l'FC non risponde
+
     bool isRcValid() const;
 
 

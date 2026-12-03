@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "log/LogBuffer.h"
 #include <ArduinoOTA.h>
 
 #include "Version.h"
@@ -52,19 +53,19 @@ void setupOTA()
 
     ArduinoOTA.onStart([]()
     {
-        Serial.println();
-        Serial.println("========================================");
-        Serial.println("[OTA] Update started");
-        Serial.println("========================================");
+        Logger.println();
+        Logger.println("========================================");
+        Logger.println("[OTA] Update started");
+        Logger.println("========================================");
     });
 
 
     ArduinoOTA.onEnd([]()
     {
-        Serial.println();
-        Serial.println();
-        Serial.println("[OTA] Update finished");
-        Serial.println("[OTA] Rebooting...");
+        Logger.println();
+        Logger.println();
+        Logger.println("[OTA] Update finished");
+        Logger.println("[OTA] Rebooting...");
     });
 
 
@@ -80,7 +81,7 @@ void setupOTA()
         {
             lastPercent = percent;
 
-            Serial.printf(
+            Logger.printf(
                 "[OTA] Progress: %u%%\r",
                 percent
             );
@@ -90,10 +91,10 @@ void setupOTA()
 
     ArduinoOTA.onError([](ota_error_t error)
     {
-        Serial.println();
-        Serial.println();
+        Logger.println();
+        Logger.println();
 
-        Serial.printf(
+        Logger.printf(
             "[OTA] Error[%u]: ",
             error
         );
@@ -101,27 +102,27 @@ void setupOTA()
         switch (error)
         {
             case OTA_AUTH_ERROR:
-                Serial.println("Authentication failed");
+                Logger.println("Authentication failed");
                 break;
 
             case OTA_BEGIN_ERROR:
-                Serial.println("Begin failed");
+                Logger.println("Begin failed");
                 break;
 
             case OTA_CONNECT_ERROR:
-                Serial.println("Connect failed");
+                Logger.println("Connect failed");
                 break;
 
             case OTA_RECEIVE_ERROR:
-                Serial.println("Receive failed");
+                Logger.println("Receive failed");
                 break;
 
             case OTA_END_ERROR:
-                Serial.println("End failed");
+                Logger.println("End failed");
                 break;
 
             default:
-                Serial.println("Unknown error");
+                Logger.println("Unknown error");
                 break;
         }
     });
@@ -134,18 +135,39 @@ void setupOTA()
     ArduinoOTA.begin();
 
 
-    Serial.println();
-    Serial.println("[OTA] OTA service started");
-    Serial.println("[OTA] Hostname: GO3S-CAM-BRIDGE");
-    Serial.println("[OTA] IP: 192.168.4.1");
-    Serial.println("[OTA] Port: 3232");
-    Serial.println();
+    Logger.println();
+    Logger.println("[OTA] OTA service started");
+    Logger.println("[OTA] Hostname: GO3S-CAM-BRIDGE");
+    Logger.println("[OTA] IP: 192.168.4.1");
+    Logger.println("[OTA] Port: 3232");
+    Logger.println();
 }
 
 
 // ============================================================
 // SERIAL COMMAND HANDLER
 // ============================================================
+
+static void printHelp()
+{
+    Logger.println();
+    Logger.println("Commands:");
+    Logger.println("  t = SHUTTER");
+    Logger.println("  m = MODE");
+    Logger.println("  s = SCREEN");
+    Logger.println("  x = POWER / WAKE TOGGLE");
+    Logger.println("  w = FORCE WAKE-ON");
+    Logger.println("  p = PRINT STATUS");
+    Logger.println("  v = DEBUG ON/OFF");
+    Logger.println();
+    Logger.println("Simulation:");
+    Logger.println("  a = SIMULATE ARM");
+    Logger.println("  d = SIMULATE DISARM");
+    Logger.println();
+    Logger.println("  ? = HELP");
+    Logger.println();
+}
+
 
 void handleSerial()
 {
@@ -213,22 +235,7 @@ void handleSerial()
 
 
         case '?':
-            Serial.println();
-            Serial.println("Commands:");
-            Serial.println("  t = SHUTTER");
-            Serial.println("  m = MODE");
-            Serial.println("  s = SCREEN");
-            Serial.println("  x = POWER / WAKE TOGGLE");
-            Serial.println("  w = FORCE WAKE-ON");
-            Serial.println("  p = PRINT STATUS");
-            Serial.println("  v = DEBUG ON/OFF");
-            Serial.println();
-            Serial.println("Simulation:");
-            Serial.println("  a = SIMULATE ARM");
-            Serial.println("  d = SIMULATE DISARM");
-            Serial.println();
-            Serial.println("  ? = HELP");
-            Serial.println();
+            printHelp();
             break;
 
 
@@ -250,40 +257,40 @@ void setup()
     delay(1000);
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println(
+    Logger.println(
         "  Insta360 GO 3S Remote"
     );
 
-    Serial.println(
+    Logger.println(
         "  CAMERA BRIDGE + AUTORUN + FC MSP"
     );
 
-    Serial.print(
+    Logger.print(
         "  Firmware "
     );
 
-    Serial.println(
+    Logger.println(
         FIRMWARE_VERSION
     );
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println();
+    Logger.println();
 
 
-    Serial.println(
+    Logger.println(
         "Camera: GO 3S (08XR4E)"
     );
 
-    Serial.println();
+    Logger.println();
 
 
     // --------------------------------------------------------
@@ -332,7 +339,7 @@ void setup()
 
     // --------------------------------------------------------
     // Web UI
-    // This starts the GO3S-CAM-BRIDGE access point.
+    // This starts the GO3S-FPV-BRIDGE access point.
     // OTA is initialized AFTER the AP exists.
     // --------------------------------------------------------
 
@@ -358,132 +365,81 @@ void setup()
     setupOTA();
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "[READY] Camera BLE initialized"
     );
 
-    Serial.println(
+    Logger.println(
         "[READY] FC MSP interface initialized"
     );
 
-    Serial.println(
+    Logger.println(
         "[READY] Camera Bridge initialized"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Automatic startup sequence enabled"
     );
 
-    Serial.println(
+    Logger.println(
         "[OSD] Camera OSD initialized"
     );
 
-    Serial.println(
+    Logger.println(
         "[WEB] Web interface initialized"
     );
 
-    Serial.println(
+    Logger.println(
         "[LED] Status LED initialized"
     );
 
-    Serial.println(
+    Logger.println(
         "[OTA] OTA interface initialized"
     );
 
-    Serial.println();
+    Logger.println();
 
 
-    Serial.println(
-        "Commands:"
-    );
-
-    Serial.println(
-        "  t = SHUTTER"
-    );
-
-    Serial.println(
-        "  m = MODE"
-    );
-
-    Serial.println(
-        "  s = SCREEN"
-    );
-
-    Serial.println(
-        "  x = POWER / WAKE TOGGLE"
-    );
-
-    Serial.println(
-        "  w = FORCE WAKE-ON"
-    );
-
-    Serial.println(
-        "  p = PRINT STATUS"
-    );
-
-    Serial.println(
-        "  v = DEBUG ON/OFF"
-    );
-
-    Serial.println();
+    printHelp();
 
 
-    Serial.println(
-        "Simulation:"
-    );
-
-    Serial.println(
-        "  a = SIMULATE ARM"
-    );
-
-    Serial.println(
-        "  d = SIMULATE DISARM"
-    );
-
-    Serial.println(
-        "  ? = HELP"
-    );
-
-    Serial.println();
-
-
-    Serial.println(
+    Logger.println(
         "[WEB] Connect to Wi-Fi:"
     );
 
-    Serial.println(
-        "      GO3S-CAM-BRIDGE"
+    Logger.println(
+        "      GO3S-FPV-BRIDGE"
     );
 
-    Serial.println(
+    Logger.println(
         "      http://192.168.4.1"
     );
 
-    Serial.println();
+    Logger.println();
 
 
-    Serial.println(
+    Logger.println(
         "[OTA] Connect to OTA:"
     );
 
-    Serial.println(
+    Logger.println(
         "      GO3S-CAM-BRIDGE"
     );
 
-    Serial.println(
+    Logger.println(
         "      192.168.4.1:3232"
     );
 
-    Serial.println();
+    Logger.println();
 
 
-    Serial.println(
+    Logger.println(
         "[SNIFFER] CE81 RX active"
     );
 
-    Serial.println();
+    Logger.println();
 }
 
 

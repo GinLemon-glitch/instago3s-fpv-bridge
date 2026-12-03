@@ -30,6 +30,8 @@ public:
 
     void update();
 
+    bool isApOn() const;
+
 
 private:
 
@@ -39,6 +41,11 @@ private:
     AutoRun *_autorun = nullptr;
 
     WebServer _server;
+
+    bool _apOn = false;
+
+    void startAp();
+    void stopAp();
 
 
     // --------------------------------------------------------
@@ -86,6 +93,10 @@ private:
     void handleWake();
 
     void handleNotFound();
+
+    void handleLogs();
+    void sendLogsPage();
+    void handleLogsApi();
 
 
     // --------------------------------------------------------

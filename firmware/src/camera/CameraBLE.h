@@ -45,13 +45,8 @@ public:
     String getModeName() const;
 
     // Shooting-mode telemetry
-    String getShootingMode() const;
     String getLensMode() const;
-    String getPhotoTimer() const;
     bool isPhotoCaptureActive() const;
-    bool isPureShotCountdown() const;
-    String getPureShotValue() const;
-    String getModeCode() const;
 
     unsigned long getLastPacketTime() const;
     bool hasRecentPacket(unsigned long timeoutMs) const;

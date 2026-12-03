@@ -1,4 +1,5 @@
 #include "WebUI.h"
+#include "../log/LogBuffer.h"
 #include "Version.h"
 
 
@@ -18,39 +19,7 @@ void WebUI::begin(
     _bridge = &bridge;
     _autorun = &autorun;
 
-    Serial.println();
-    Serial.println("[WEB] Starting Wi-Fi access point...");
-
-    WiFi.mode(WIFI_OFF);
-    delay(300);
-
-    WiFi.mode(WIFI_AP);
-    delay(300);
-
-    WiFi.setTxPower(WIFI_POWER_8_5dBm);
-
-    bool apStarted = WiFi.softAP(
-        AP_SSID,
-        AP_PASSWORD,
-        6,
-        0,
-        4
-    );
-
-    if (!apStarted)
-    {
-        Serial.println("[WEB] ERROR: Wi-Fi AP start failed");
-    }
-    else
-    {
-        Serial.println("[WEB] Wi-Fi AP started");
-
-        Serial.print("[WEB] SSID: ");
-        Serial.println(AP_SSID);
-
-        Serial.print("[WEB] IP: ");
-        Serial.println(WiFi.softAPIP());
-    }
+    startAp();
 
 
     // --------------------------------------------------------
@@ -80,6 +49,16 @@ void WebUI::begin(
     _server.on("/system", HTTP_GET, [this]()
     {
         handleSystem();
+    });
+
+    _server.on("/logs", HTTP_GET, [this]()
+    {
+        handleLogs();
+    });
+
+    _server.on("/api/logs", HTTP_GET, [this]()
+    {
+        handleLogsApi();
     });
 
 
@@ -144,8 +123,8 @@ void WebUI::begin(
 
     _server.begin();
 
-    Serial.println("[WEB] HTTP server started");
-    Serial.println();
+    Logger.println("[WEB] HTTP server started");
+    Logger.println();
 }
 
 
@@ -155,7 +134,86 @@ void WebUI::begin(
 
 void WebUI::update()
 {
-    _server.handleClient();
+    // Access point spento in volo: all'arm nessuno puo' collegarsi
+    // (pagina web e OTA). Si riaccende solo con un disarm confermato
+    // dall'FC, non quando il collegamento con l'FC si perde.
+    if (_fc != nullptr)
+    {
+        if (_apOn && _fc->isArmed())
+        {
+            stopAp();
+        }
+        else if (
+            !_apOn &&
+            _fc->isArmKnown() &&
+            !_fc->isArmed()
+        )
+        {
+            startAp();
+        }
+    }
+
+    if (_apOn)
+    {
+        _server.handleClient();
+    }
+}
+
+
+bool WebUI::isApOn() const
+{
+    return _apOn;
+}
+
+
+void WebUI::startAp()
+{
+    Logger.println();
+    Logger.println("[WEB] Starting Wi-Fi access point...");
+
+    WiFi.mode(WIFI_OFF);
+    delay(300);
+
+    WiFi.mode(WIFI_AP);
+    delay(300);
+
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
+
+    bool apStarted = WiFi.softAP(
+        AP_SSID,
+        AP_PASSWORD,
+        6,
+        0,
+        4
+    );
+
+    if (!apStarted)
+    {
+        Logger.println("[WEB] ERROR: Wi-Fi AP start failed");
+    }
+    else
+    {
+        Logger.println("[WEB] Wi-Fi AP started");
+
+        Logger.print("[WEB] SSID: ");
+        Logger.println(AP_SSID);
+
+        Logger.print("[WEB] IP: ");
+        Logger.println(WiFi.softAPIP());
+    }
+
+    _apOn = apStarted;
+}
+
+
+void WebUI::stopAp()
+{
+    // true = radio Wi-Fi spenta del tutto (un AP "disconnesso" ma con
+    // la radio accesa puo' restare visibile come rete aperta senza nome)
+    WiFi.softAPdisconnect(true);
+    _apOn = false;
+
+    Logger.println("[WEB] Wi-Fi AP OFF (armed)");
 }
 
 
@@ -165,7 +223,7 @@ void WebUI::update()
 
 void WebUI::handleRoot()
 {
-    Serial.println("[WEB] ROOT REQUEST");
+    Logger.println("[WEB] ROOT REQUEST");
 
     sendCameraPage();
 }
@@ -177,7 +235,7 @@ void WebUI::handleRoot()
 
 void WebUI::handleCamera()
 {
-    Serial.println("[WEB] CAMERA PAGE REQUEST");
+    Logger.println("[WEB] CAMERA PAGE REQUEST");
 
     sendCameraPage();
 }
@@ -189,7 +247,7 @@ void WebUI::handleCamera()
 
 void WebUI::handleLink()
 {
-    Serial.println("[WEB] LINK PAGE REQUEST");
+    Logger.println("[WEB] LINK PAGE REQUEST");
 
     sendLinkPage();
 }
@@ -201,7 +259,7 @@ void WebUI::handleLink()
 
 void WebUI::handleOta()
 {
-    Serial.println("[WEB] OTA PAGE REQUEST");
+    Logger.println("[WEB] OTA PAGE REQUEST");
 
     sendOtaPage();
 }
@@ -213,9 +271,215 @@ void WebUI::handleOta()
 
 void WebUI::handleSystem()
 {
-    Serial.println("[WEB] SYSTEM PAGE REQUEST");
+    Logger.println("[WEB] SYSTEM PAGE REQUEST");
 
     sendSystemPage();
+}
+
+
+// ============================================================
+// LOGS: contatori di diagnostica + ultime righe della seriale
+// ============================================================
+
+void WebUI::handleLogs()
+{
+    sendLogsPage();
+}
+
+
+void WebUI::sendLogsPage()
+{
+    sendPageStart("Logs");
+
+    _server.sendContent(
+        F(
+R"rawliteral(
+
+<div class="card">
+
+<h2>Flight controller</h2>
+
+<div class="grid">
+
+<div class="item">
+<div class="label">MSP link</div>
+<div id="fcLink" class="value">--</div>
+</div>
+
+<div class="item">
+<div class="label">MSP API</div>
+<div id="fcApi" class="value">--</div>
+</div>
+
+<div class="item">
+<div class="label">Good replies</div>
+<div id="fcGood" class="value">--</div>
+</div>
+
+<div class="item">
+<div class="label">CRC errors</div>
+<div id="fcCrc" class="value">--</div>
+</div>
+
+</div>
+</div>
+
+
+<div class="card">
+
+<h2>Camera / system</h2>
+
+<div class="grid">
+
+<div class="item">
+<div class="label">Last CE81 packet</div>
+<div id="camPacket" class="value">--</div>
+</div>
+
+<div class="item">
+<div class="label">Wi-Fi clients</div>
+<div id="clients" class="value">--</div>
+</div>
+
+<div class="item">
+<div class="label">Uptime</div>
+<div id="uptime" class="value">--</div>
+</div>
+
+<div class="item">
+<div class="label">Free heap</div>
+<div id="heap" class="value">--</div>
+</div>
+
+</div>
+</div>
+
+
+<div class="card">
+
+<h2>Serial log</h2>
+
+<label class="small">
+<input type="checkbox" id="follow" checked> follow
+</label>
+
+<pre id="log" style="max-height:60vh;overflow:auto;white-space:pre-wrap;font-size:11px">
+Loading...
+</pre>
+
+</div>
+
+
+<footer>
+GO3S CAM BRIDGE
+</footer>
+
+<script>
+(function()
+{
+"use strict";
+
+function el(id)
+{
+    return document.getElementById(id);
+}
+
+function seconds(ms)
+{
+    return (ms / 1000).toFixed(1) + " s";
+}
+
+function poll()
+{
+    fetch("/api/logs", { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (d)
+        {
+            el("fcLink").textContent = d.fc.link ? "UP" : "DOWN";
+            el("fcApi").textContent = d.fc.api || "--";
+            el("fcGood").textContent = d.fc.goodReplies;
+            el("fcCrc").textContent = d.fc.crcErrors;
+            el("camPacket").textContent =
+                d.camera.lastPacketAgeMs < 0 ? "never" : seconds(d.camera.lastPacketAgeMs) + " ago";
+            el("clients").textContent = d.wifiClients;
+            el("uptime").textContent = seconds(d.uptimeMs);
+            el("heap").textContent = d.freeHeap + " B";
+
+            var log = el("log");
+            log.textContent = d.log;
+            if (el("follow").checked) log.scrollTop = log.scrollHeight;
+
+            el("dot").className = "dot ok";
+        })
+        .catch(function ()
+        {
+            el("dot").className = "dot";
+        });
+}
+
+poll();
+setInterval(poll, 2000);
+
+})();
+</script>
+
+)rawliteral"
+        )
+    );
+
+    sendPageEnd();
+}
+
+
+void WebUI::handleLogsApi()
+{
+    // Il log puo' contenere byte non testuali (es. simboli OSD 0x90-0x96):
+    // si sostituiscono con '?' perche' il JSON resti valido.
+    String log = Logger.snapshot();
+    String escaped;
+    escaped.reserve(log.length() + 64);
+
+    for (size_t i = 0; i < log.length(); i++)
+    {
+        uint8_t c = (uint8_t)log[i];
+
+        if (c == '"')       escaped += "\\\"";
+        else if (c == '\\') escaped += "\\\\";
+        else if (c == '\n') escaped += "\\n";
+        else if (c == '\r') continue;
+        else if (c == '\t') escaped += "\\t";
+        else if (c < 0x20 || c >= 0x80) escaped += '?';
+        else escaped += (char)c;
+    }
+
+    unsigned long lastPacket = _camera ? _camera->getLastPacketTime() : 0;
+    long packetAge = (lastPacket == 0) ? -1 : (long)(millis() - lastPacket);
+
+    String json;
+    json.reserve(escaped.length() + 300);
+
+    json += "{\"fc\":{\"link\":";
+    json += (_fc && _fc->isLinkUp()) ? "true" : "false";
+    json += ",\"api\":\"";
+    json += _fc ? jsonEscape(_fc->getApiVersionText()) : "";
+    json += "\",\"goodReplies\":";
+    json += _fc ? _fc->getGoodReplies() : 0;
+    json += ",\"crcErrors\":";
+    json += _fc ? _fc->getCrcErrors() : 0;
+    json += "},\"camera\":{\"lastPacketAgeMs\":";
+    json += packetAge;
+    json += "},\"wifiClients\":";
+    json += WiFi.softAPgetStationNum();
+    json += ",\"uptimeMs\":";
+    json += millis();
+    json += ",\"freeHeap\":";
+    json += ESP.getFreeHeap();
+    json += ",\"log\":\"";
+    json += escaped;
+    json += "\"}";
+
+    _server.sendHeader("Cache-Control", "no-store");
+    _server.send(200, "application/json", json);
 }
 
 
@@ -311,7 +575,7 @@ h2 {
 
 nav {
     display:grid;
-    grid-template-columns:repeat(4,1fr);
+    grid-template-columns:repeat(5,1fr);
     gap:7px;
     margin-bottom:14px;
 }
@@ -514,6 +778,7 @@ footer {
 <a href="/link">LINK</a>
 <a href="/ota">OTA</a>
 <a href="/system">SYSTEM</a>
+<a href="/logs">LOGS</a>
 </nav>
 
 )rawliteral"
@@ -3502,7 +3767,7 @@ void WebUI::handleShutter()
         return;
     }
 
-    Serial.println("[WEB] SHUTTER");
+    Logger.println("[WEB] SHUTTER");
 
     _camera->shutter();
 
@@ -3531,7 +3796,7 @@ void WebUI::handleMode()
         return;
     }
 
-    Serial.println("[WEB] MODE");
+    Logger.println("[WEB] MODE");
 
     _camera->mode();
 
@@ -3560,7 +3825,7 @@ void WebUI::handleScreen()
         return;
     }
 
-    Serial.println("[WEB] SCREEN");
+    Logger.println("[WEB] SCREEN");
 
     _camera->screenToggle();
 
@@ -3589,7 +3854,7 @@ void WebUI::handlePower()
         return;
     }
 
-    Serial.println("[WEB] POWER / WAKE TOGGLE");
+    Logger.println("[WEB] POWER / WAKE TOGGLE");
 
     _autorun->manualPowerToggle();
 
@@ -3618,7 +3883,7 @@ void WebUI::handleWake()
         return;
     }
 
-    Serial.println("[WEB] FORCE WAKE");
+    Logger.println("[WEB] FORCE WAKE");
 
     _autorun->manualWake();
 
@@ -3659,8 +3924,8 @@ void WebUI::handleUpdateUpload()
         UPLOAD_FILE_START
     )
     {
-        Serial.println();
-        Serial.println(
+        Logger.println();
+        Logger.println(
             "[WEB] OTA upload started"
         );
 
@@ -3673,11 +3938,11 @@ void WebUI::handleUpdateUpload()
             upload.filename;
 
 
-        Serial.print(
+        Logger.print(
             "[WEB] Filename: "
         );
 
-        Serial.println(
+        Logger.println(
             filename
         );
 
@@ -3688,7 +3953,7 @@ void WebUI::handleUpdateUpload()
             )
         )
         {
-            Serial.println(
+            Logger.println(
                 "[WEB] ERROR: invalid firmware file"
             );
 
@@ -3705,12 +3970,12 @@ void WebUI::handleUpdateUpload()
             )
         )
         {
-            Serial.println(
+            Logger.println(
                 "[WEB] ERROR: Update.begin failed"
             );
 
             Update.printError(
-                Serial
+                Logger
             );
 
             _updateError = true;
@@ -3719,7 +3984,7 @@ void WebUI::handleUpdateUpload()
         }
 
 
-        Serial.println(
+        Logger.println(
             "[WEB] OTA update ready"
         );
     }
@@ -3750,12 +4015,12 @@ void WebUI::handleUpdateUpload()
                 upload.currentSize
             )
             {
-                Serial.println(
+                Logger.println(
                     "[WEB] ERROR: Update.write failed"
                 );
 
                 Update.printError(
-                    Serial
+                    Logger
                 );
 
                 _updateError = true;
@@ -3767,15 +4032,15 @@ void WebUI::handleUpdateUpload()
             _updateSize += written;
 
 
-            Serial.print(
+            Logger.print(
                 "[WEB] OTA received: "
             );
 
-            Serial.print(
+            Logger.print(
                 _updateSize
             );
 
-            Serial.println(
+            Logger.println(
                 " bytes"
             );
         }
@@ -3795,26 +4060,26 @@ void WebUI::handleUpdateUpload()
             Update.end(true)
         )
         {
-            Serial.print(
+            Logger.print(
                 "[WEB] OTA upload complete: "
             );
 
-            Serial.print(
+            Logger.print(
                 upload.totalSize
             );
 
-            Serial.println(
+            Logger.println(
                 " bytes"
             );
         }
         else
         {
-            Serial.println(
+            Logger.println(
                 "[WEB] ERROR: Update.end failed"
             );
 
             Update.printError(
-                Serial
+                Logger
             );
 
             _updateError = true;
@@ -3827,7 +4092,7 @@ void WebUI::handleUpdateUpload()
         UPLOAD_FILE_ABORTED
     )
     {
-        Serial.println(
+        Logger.println(
             "[WEB] OTA upload aborted"
         );
 
@@ -3872,7 +4137,7 @@ void WebUI::handleUpdateFinished()
 
     if (!Update.hasError())
     {
-        Serial.println(
+        Logger.println(
             "[WEB] Firmware update successful"
         );
 

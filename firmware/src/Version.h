@@ -5,7 +5,7 @@
 // ============================================================
 
 #define FIRMWARE_NAME    "GO3S CAM BRIDGE"
-#define FIRMWARE_VERSION "1.0.0"
+#define FIRMWARE_VERSION "1.1.0"
 
 // Build timestamp generated automatically by the compiler
 #define FIRMWARE_BUILD_DATE __DATE__

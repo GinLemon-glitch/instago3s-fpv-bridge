@@ -1,4 +1,5 @@
 #include "FCInterface.h"
+#include "../log/LogBuffer.h"
 
 #include <string.h>
 
@@ -57,14 +58,14 @@ void FCInterface::begin()
     );
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         F("[FC] MSP interface initialized")
     );
 
 
-    Serial.printf(
+    Logger.printf(
         "[FC] UART1 @ %lu baud | RX=GPIO%d TX=GPIO%d\n",
         FC_BAUD,
         FC_RX_PIN,
@@ -128,7 +129,7 @@ void FCInterface::update()
             !newLinkState
         )
         {
-            Serial.println(
+            Logger.println(
                 F("[FC] MSP link LOST - forcing ARM=NO")
             );
         }
@@ -141,7 +142,7 @@ void FCInterface::update()
             newLinkState
         )
         {
-            Serial.println(
+            Logger.println(
                 F("[FC] MSP link OK")
             );
         }
@@ -285,6 +286,28 @@ uint8_t FCInterface::getRcChannelCount() const
 }
 
 
+uint32_t FCInterface::getGoodReplies() const
+{
+    return _goodReplies;
+}
+
+
+uint32_t FCInterface::getCrcErrors() const
+{
+    return _crcErrors;
+}
+
+
+String FCInterface::getApiVersionText() const
+{
+    if (!_apiVersionReceived)
+        return "";
+
+    return String(_apiMajor) + "." + String(_apiMinor) +
+           " (protocol " + String(_apiProtocol) + ")";
+}
+
+
 bool FCInterface::isRcValid() const
 {
     return _linkUp && _rcValid;
@@ -396,41 +419,55 @@ bool FCInterface::setOsdMessage(
     // This confirms that 0x92 really leaves the ESP32 as byte 0x92.
     // -------------------------------------------------------------------------
 
-    Serial.print(
-        "[FC][OSD] slot="
-    );
+    // Il diagnostico si stampa solo se il testo dello slot cambia:
+    // l'OSD rimanda gli stessi messaggi ogni 5 s e riempirebbe il log.
+    static uint8_t lastLogged[CUSTOM_MESSAGE_COUNT][CUSTOM_MESSAGE_MAX_LENGTH + 1] = {};
 
-    Serial.print(
-        static_cast<unsigned>(slot)
-    );
+    const bool changed =
+        lastLogged[slot][0] != textLength ||
+        memcmp(&lastLogged[slot][1], textBytes, textLength) != 0;
 
-    Serial.print(
-        " len="
-    );
-
-    Serial.print(
-        static_cast<unsigned>(textLength)
-    );
-
-    Serial.print(
-        " bytes:"
-    );
-
-
-    for (
-        uint8_t i = 0;
-        i < textLength;
-        i++
-    )
+    if (changed)
     {
-        Serial.printf(
-            " %02X",
-            textBytes[i]
+        lastLogged[slot][0] = textLength;
+        memcpy(&lastLogged[slot][1], textBytes, textLength);
+
+        Logger.print(
+            "[FC][OSD] slot="
         );
+
+        Logger.print(
+            static_cast<unsigned>(slot)
+        );
+
+        Logger.print(
+            " len="
+        );
+
+        Logger.print(
+            static_cast<unsigned>(textLength)
+        );
+
+        Logger.print(
+            " bytes:"
+        );
+
+
+        for (
+            uint8_t i = 0;
+            i < textLength;
+            i++
+        )
+        {
+            Logger.printf(
+                " %02X",
+                textBytes[i]
+            );
+        }
+
+
+        Logger.println();
     }
-
-
-    Serial.println();
 
 
     sendMspV2(
@@ -468,7 +505,7 @@ void FCInterface::simulateArm()
     _armed = true;
 
 
-    Serial.println(
+    Logger.println(
         F("[FC][SIM] ARM")
     );
 }
@@ -480,7 +517,7 @@ void FCInterface::simulateDisarm()
     _armed = false;
 
 
-    Serial.println(
+    Logger.println(
         F("[FC][SIM] DISARM")
     );
 }
@@ -815,7 +852,7 @@ void FCInterface::processByte(
             {
                 if (byte == '!')
                 {
-                    Serial.println(
+                    Logger.println(
                         F("[FC] MSP error response")
                     );
                 }
@@ -1279,7 +1316,7 @@ void FCInterface::handleStatus(
             _armed = newArmed;
 
 
-            Serial.printf(
+            Logger.printf(
                 "[FC] %s\n",
                 _armed
                     ? "ARM"
@@ -1361,7 +1398,7 @@ void FCInterface::handleBoxIds(
                 _boxArmBit != i
             )
             {
-                Serial.printf(
+                Logger.printf(
                     "[FC] BOXARM bit %u\n",
                     static_cast<unsigned>(i)
                 );
@@ -1385,7 +1422,7 @@ void FCInterface::handleBoxIds(
         payloadSize > 0
     )
     {
-        Serial.println(
+        Logger.println(
             F("[FC] BOXARM not found - default bit 0")
         );
 

@@ -1,4 +1,5 @@
 #include "AutoRun.h"
+#include "../log/LogBuffer.h"
 
 
 // ============================================================
@@ -29,38 +30,38 @@ void AutoRun::begin(
     _startVerificationStartedAt = 0;
 
 
-    Serial.println();
-    Serial.println("[AUTORUN] ========================================");
-    Serial.println("[AUTORUN] AutoRun initialized");
-    Serial.println("[AUTORUN] ========================================");
-    Serial.println();
+    Logger.println();
+    Logger.println("[AUTORUN] ========================================");
+    Logger.println("[AUTORUN] AutoRun initialized");
+    Logger.println("[AUTORUN] ========================================");
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Automatic startup sequence enabled"
     );
 
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Starting automatic camera wake..."
     );
 
-    Serial.println();
+    Logger.println();
 
 
     _camera->wake();
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Wake advertising sequence finished"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Waiting for GATT + CE82 command channel..."
     );
 
-    Serial.println();
+    Logger.println();
 
 
     enterState(
@@ -87,7 +88,7 @@ void AutoRun::update()
     {
         if (_bridge->isShutterEvent())
         {
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] RC SHUTTER ignored: manual camera power-off lock active"
             );
         }
@@ -126,17 +127,17 @@ void AutoRun::update()
                 return;
 
 
-            Serial.println();
+            Logger.println();
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] BOOT"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Starting automatic camera wake..."
             );
 
-            Serial.println();
+            Logger.println();
 
 
             enterState(
@@ -153,31 +154,31 @@ void AutoRun::update()
 
         case WAKE:
         {
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] WAKE"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Sending verified GO 3S wake beacon..."
             );
 
-            Serial.println();
+            Logger.println();
 
 
             _camera->wake();
 
 
-            Serial.println();
+            Logger.println();
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Wake advertising sequence finished"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Waiting for command channel..."
             );
 
-            Serial.println();
+            Logger.println();
 
 
             enterState(
@@ -196,25 +197,25 @@ void AutoRun::update()
         {
             if (_camera->isCommandChannelReady())
             {
-                Serial.println();
+                Logger.println();
 
-                Serial.println(
+                Logger.println(
                     "========================================"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] GATT + CE82 COMMAND CHANNEL READY"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Waiting for BLE stack to settle..."
                 );
 
-                Serial.println(
+                Logger.println(
                     "========================================"
                 );
 
-                Serial.println();
+                Logger.println();
 
 
                 enterState(
@@ -232,40 +233,40 @@ void AutoRun::update()
 
             if (ce81Active)
             {
-                Serial.println();
+                Logger.println();
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] CAMERA_AWAKE_GATT_OFFLINE"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] CE81 telemetry is active"
                 );
 
 
                 if (_camera->isConnected())
                 {
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] GATT connected but CE82 command channel is not subscribed"
                     );
                 }
                 else
                 {
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] GATT connection is not present"
                     );
                 }
 
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Camera state remains readable"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Camera is NOT commandable yet"
                 );
 
-                Serial.println();
+                Logger.println();
 
 
                 enterState(
@@ -285,11 +286,11 @@ void AutoRun::update()
                 _lastWaitMessage = now;
 
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] No recent CE81 telemetry"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Waiting for GATT + CE82 command channel..."
                 );
             }
@@ -300,21 +301,21 @@ void AutoRun::update()
                 GATT_CONNECT_TIMEOUT
             )
             {
-                Serial.println();
+                Logger.println();
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] GATT/telemetry connection timeout"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Camera may be offline"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Preparing automatic reconnect..."
                 );
 
-                Serial.println();
+                Logger.println();
 
 
                 enterState(
@@ -338,25 +339,25 @@ void AutoRun::update()
 
             if (_camera->isCommandChannelReady())
             {
-                Serial.println();
+                Logger.println();
 
-                Serial.println(
+                Logger.println(
                     "========================================"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] COMMAND CHANNEL READY"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] CE81 telemetry + GATT + CE82 subscription confirmed"
                 );
 
-                Serial.println(
+                Logger.println(
                     "========================================"
                 );
 
-                Serial.println();
+                Logger.println();
 
 
                 enterState(
@@ -378,38 +379,38 @@ void AutoRun::update()
                     _lastWaitMessage = now;
 
 
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] Camera awake - CE81 active"
                     );
 
 
                     if (_camera->isConnected())
                     {
-                        Serial.println(
+                        Logger.println(
                             "[AUTORUN] GATT connected"
                         );
 
-                        Serial.println(
+                        Logger.println(
                             "[AUTORUN] CE82 command channel NOT subscribed"
                         );
                     }
                     else
                     {
-                        Serial.println(
+                        Logger.println(
                             "[AUTORUN] GATT offline"
                         );
 
-                        Serial.println(
+                        Logger.println(
                             "[AUTORUN] Waiting for GATT connection..."
                         );
                     }
 
 
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] Recording telemetry remains available"
                     );
 
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] Commands remain blocked until CE82 is subscribed"
                     );
                 }
@@ -420,21 +421,21 @@ void AutoRun::update()
                     GATT_WAIT_WHILE_CE81_ACTIVE
                 )
                 {
-                    Serial.println();
+                    Logger.println();
 
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] Extended command-channel wait expired"
                     );
 
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] CE81 is active but command channel is still unavailable"
                     );
 
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] Preparing automatic reconnect..."
                     );
 
-                    Serial.println();
+                    Logger.println();
 
 
                     enterState(
@@ -455,11 +456,11 @@ void AutoRun::update()
                 _lastWaitMessage = now;
 
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] CE81 telemetry timeout"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Camera may no longer be awake"
                 );
             }
@@ -470,17 +471,17 @@ void AutoRun::update()
                 GATT_CONNECT_TIMEOUT
             )
             {
-                Serial.println();
+                Logger.println();
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Camera awake/command wait ended without recent CE81"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Preparing automatic reconnect..."
                 );
 
-                Serial.println();
+                Logger.println();
 
 
                 enterState(
@@ -503,7 +504,7 @@ void AutoRun::update()
             {
                 if (cameraCommunicating())
                 {
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] GATT present but CE82 command channel is not ready"
                     );
 
@@ -514,7 +515,7 @@ void AutoRun::update()
                 }
                 else
                 {
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] Command channel disappeared during settle"
                     );
 
@@ -538,44 +539,44 @@ void AutoRun::update()
             }
 
 
-            Serial.println();
+            Logger.println();
 
-            Serial.println(
+            Logger.println(
                 "========================================"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] CAMERA READY"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] GATT connected"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] CE82 command channel subscribed"
             );
 
 
             if (cameraCommunicating())
             {
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] CE81 telemetry active"
                 );
             }
             else
             {
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Waiting for CE81 telemetry"
                 );
             }
 
 
-            Serial.println(
+            Logger.println(
                 "========================================"
             );
 
-            Serial.println();
+            Logger.println();
 
 
             enterState(
@@ -598,25 +599,25 @@ void AutoRun::update()
         {
             if (!_camera->isCommandChannelReady())
             {
-                Serial.println();
+                Logger.println();
 
-                Serial.println(
+                Logger.println(
                     "========================================"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] COMMAND CHANNEL LOST"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Camera telemetry and commandability are now separated"
                 );
 
-                Serial.println(
+                Logger.println(
                     "========================================"
                 );
 
-                Serial.println();
+                Logger.println();
 
 
                 if (cameraCommunicating())
@@ -658,13 +659,13 @@ void AutoRun::update()
         {
             if (_camera->isCommandChannelReady())
             {
-                Serial.println();
+                Logger.println();
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] GATT + CE82 command channel restored"
                 );
 
-                Serial.println();
+                Logger.println();
 
 
                 enterState(
@@ -678,11 +679,11 @@ void AutoRun::update()
 
             if (cameraCommunicating())
             {
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Camera telemetry restored"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] Moving to CAMERA_AWAKE_GATT_OFFLINE"
                 );
 
@@ -705,15 +706,15 @@ void AutoRun::update()
             }
 
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Camera offline"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Preparing automatic reconnect..."
             );
 
-            Serial.println();
+            Logger.println();
 
 
             enterState(
@@ -733,25 +734,25 @@ void AutoRun::update()
         {
             if (_camera->isCommandChannelReady())
             {
-                Serial.println();
+                Logger.println();
 
-                Serial.println(
+                Logger.println(
                     "========================================"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] CAMERA RECONNECTED"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[AUTORUN] GATT + CE82 command channel confirmed"
                 );
 
-                Serial.println(
+                Logger.println(
                     "========================================"
                 );
 
-                Serial.println();
+                Logger.println();
 
 
                 enterState(
@@ -773,28 +774,28 @@ void AutoRun::update()
                     _lastWaitMessage = now;
 
 
-                    Serial.println(
+                    Logger.println(
                         "[AUTORUN] Camera awake - CE81 active"
                     );
 
 
                     if (_camera->isConnected())
                     {
-                        Serial.println(
+                        Logger.println(
                             "[AUTORUN] GATT connected"
                         );
 
-                        Serial.println(
+                        Logger.println(
                             "[AUTORUN] Waiting for CE82 subscription..."
                         );
                     }
                     else
                     {
-                        Serial.println(
+                        Logger.println(
                             "[AUTORUN] GATT offline"
                         );
 
-                        Serial.println(
+                        Logger.println(
                             "[AUTORUN] Waiting for command channel..."
                         );
                     }
@@ -826,41 +827,41 @@ void AutoRun::update()
             _lastReconnectAttempt = now;
 
 
-            Serial.println();
+            Logger.println();
 
-            Serial.println(
+            Logger.println(
                 "========================================"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] AUTOMATIC RECONNECT"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Sending Wake-on..."
             );
 
-            Serial.println(
+            Logger.println(
                 "========================================"
             );
 
-            Serial.println();
+            Logger.println();
 
 
             _camera->wake();
 
 
-            Serial.println();
+            Logger.println();
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Wake advertising sequence finished"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Waiting for telemetry + GATT + CE82..."
             );
 
-            Serial.println();
+            Logger.println();
 
 
             enterState(
@@ -886,29 +887,29 @@ void AutoRun::manualPowerToggle()
 
     if (_manualPowerOff)
     {
-        Serial.println();
+        Logger.println();
 
-        Serial.println(
+        Logger.println(
             "========================================"
         );
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] MANUAL POWER/WAKE"
         );
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] Camera is manually OFF"
         );
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] Sending Wake-on..."
         );
 
-        Serial.println(
+        Logger.println(
             "========================================"
         );
 
-        Serial.println();
+        Logger.println();
 
 
         _manualPowerOff = false;
@@ -917,17 +918,17 @@ void AutoRun::manualPowerToggle()
         _camera->wake();
 
 
-        Serial.println();
+        Logger.println();
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] Manual Wake completed"
         );
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] Automatic camera management restored"
         );
 
-        Serial.println();
+        Logger.println();
 
 
         enterState(
@@ -946,29 +947,29 @@ void AutoRun::manualPowerToggle()
 
     if (cameraAwake)
     {
-        Serial.println();
+        Logger.println();
 
-        Serial.println(
+        Logger.println(
             "========================================"
         );
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] MANUAL POWER/WAKE"
         );
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] Camera appears ON"
         );
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] Sending POWER OFF..."
         );
 
-        Serial.println(
+        Logger.println(
             "========================================"
         );
 
-        Serial.println();
+        Logger.println();
 
 
         _startVerificationPending = false;
@@ -986,50 +987,50 @@ void AutoRun::manualPowerToggle()
         _manualPowerOff = true;
 
 
-        Serial.println();
+        Logger.println();
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] Camera POWER OFF command sent"
         );
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] AutoRun automatic Wake/reconnect is LOCKED"
         );
 
-        Serial.println(
+        Logger.println(
             "[AUTORUN] Press POWER/WAKE again to wake the camera"
         );
 
-        Serial.println();
+        Logger.println();
 
 
         return;
     }
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] MANUAL POWER/WAKE"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Camera appears OFFLINE/OFF"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Sending Wake-on..."
     );
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println();
+    Logger.println();
 
 
     _manualPowerOff = false;
@@ -1038,17 +1039,17 @@ void AutoRun::manualPowerToggle()
     _camera->wake();
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Manual Wake completed"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Automatic camera management restored"
     );
 
-    Serial.println();
+    Logger.println();
 
 
     enterState(
@@ -1067,29 +1068,29 @@ void AutoRun::manualWake()
         return;
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] MANUAL WAKE"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Clearing manual power-off lock"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Sending Wake-on..."
     );
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println();
+    Logger.println();
 
 
     _manualPowerOff = false;
@@ -1098,17 +1099,17 @@ void AutoRun::manualWake()
     _camera->wake();
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Manual Wake completed"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Automatic camera management restored"
     );
 
-    Serial.println();
+    Logger.println();
 
 
     enterState(
@@ -1187,29 +1188,29 @@ void AutoRun::handleShutterEvent()
         return;
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] RC SHUTTER EVENT"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Camera command channel READY"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Sending CAMERA SHUTTER"
     );
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println();
+    Logger.println();
 
 
     _startVerificationPending = false;
@@ -1218,11 +1219,11 @@ void AutoRun::handleShutterEvent()
     _camera->shutter();
 
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] RC SHUTTER command sent."
     );
 
-    Serial.println();
+    Logger.println();
 }
 
 
@@ -1252,7 +1253,7 @@ void AutoRun::handleArmState()
         if (!_lastArmed)
         {
             _lastArmed = true;
-            Serial.println("[AUTORUN] AIRCRAFT -> ARMED");
+            Logger.println("[AUTORUN] AIRCRAFT -> ARMED");
             decideStartRecording("ARM event");
         }
         return;
@@ -1284,7 +1285,7 @@ void AutoRun::decideStartRecording(const char *reason)
 
     if (!_camera->isCommandChannelReady())
     {
-        Serial.println("[AUTORUN] Cannot START: CE82 command channel not ready.");
+        Logger.println("[AUTORUN] Cannot START: CE82 command channel not ready.");
         return;
     }
 
@@ -1292,7 +1293,7 @@ void AutoRun::decideStartRecording(const char *reason)
     {
         if (_camera->isRecording())
         {
-            Serial.println("[AUTORUN] Camera already recording - no command.");
+            Logger.println("[AUTORUN] Camera already recording - no command.");
             return;
         }
 
@@ -1301,7 +1302,7 @@ void AutoRun::decideStartRecording(const char *reason)
     }
 
     // Stato ignoto: aspetta CE81 prima di inviare uno shutter (toggle!)
-    Serial.println("[AUTORUN] Camera state UNKNOWN - waiting for CE81...");
+    Logger.println("[AUTORUN] Camera state UNKNOWN - waiting for CE81...");
     _decisionPending = true;
     _decisionStartedAt = millis();
     _decisionReason = reason;
@@ -1323,7 +1324,7 @@ void AutoRun::serviceDecision()
         _decisionPending = false;
 
         if (_camera->isRecording())
-            Serial.println("[AUTORUN] CE81 received: already recording - no command.");
+            Logger.println("[AUTORUN] CE81 received: already recording - no command.");
         else
             startRecordingWithVerification(_decisionReason);
         return;
@@ -1332,7 +1333,7 @@ void AutoRun::serviceDecision()
     if (millis() - _decisionStartedAt >= UNKNOWN_STATE_WAIT)
     {
         _decisionPending = false;
-        Serial.println("[AUTORUN] Camera state still UNKNOWN - sending START once.");
+        Logger.println("[AUTORUN] Camera state still UNKNOWN - sending START once.");
         startRecordingWithVerification("state UNKNOWN after wait");
     }
 }
@@ -1343,25 +1344,25 @@ void AutoRun::serviceDecision()
 
 void AutoRun::handleDisarmState()
 {
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] AIRCRAFT -> DISARMED"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] New camera decision pending."
     );
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.println();
+    Logger.println();
 
 
     _startVerificationPending = false;
@@ -1371,15 +1372,15 @@ void AutoRun::handleDisarmState()
     {
         if (_camera->isRecording())
         {
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Camera:   RECORDING"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Camera still recording after DISARM."
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Sending STOP recording..."
             );
 
@@ -1387,25 +1388,25 @@ void AutoRun::handleDisarmState()
             _camera->shutter();
 
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] STOP command sent."
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Decision completed."
             );
         }
         else
         {
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Camera:   STOPPED"
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] Camera already stopped."
             );
 
-            Serial.println(
+            Logger.println(
                 "[AUTORUN] No command required."
             );
         }
@@ -1415,19 +1416,19 @@ void AutoRun::handleDisarmState()
     }
 
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Camera:   UNKNOWN"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Camera recording state UNKNOWN."
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] No STOP command sent."
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Decision completed."
     );
 }
@@ -1447,7 +1448,7 @@ void AutoRun::startRecordingWithVerification(
 
     if (!_camera->isCommandChannelReady())
     {
-        Serial.println(
+        Logger.println(
             "[AUTORUN] Cannot START: CE82 command channel not ready."
         );
 
@@ -1455,26 +1456,26 @@ void AutoRun::startRecordingWithVerification(
     }
 
 
-    Serial.println();
+    Logger.println();
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] ----------------------------------------"
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] START recording"
     );
 
-    Serial.printf(
+    Logger.printf(
         "[AUTORUN] Reason: %s\n",
         reason
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Sending SHUTTER..."
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] ----------------------------------------"
     );
 
@@ -1490,11 +1491,11 @@ _startBaselinePacket = _camera->getLastPacketTime();
     _camera->shutter();
 
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] START command sent."
     );
 
-    Serial.println(
+    Logger.println(
         "[AUTORUN] Waiting for CE81 recording confirmation..."
     );
 }
@@ -1517,7 +1518,7 @@ void AutoRun::verifyStartCommand()
     {
         if (timedOut)
         {
-            Serial.println("[AUTORUN] START verification timeout: no new CE81.");
+            Logger.println("[AUTORUN] START verification timeout: no new CE81.");
             _startVerificationPending = false;
         }
         return;
@@ -1525,7 +1526,7 @@ void AutoRun::verifyStartCommand()
 
     if (_camera->isRecordingKnown() && _camera->isRecording())
     {
-        Serial.printf("[AUTORUN] START CONFIRMED by CE81. Timer: %s\n",
+        Logger.printf("[AUTORUN] START CONFIRMED by CE81. Timer: %s\n",
                       _camera->getRecordingTimer().c_str());
         _startVerificationPending = false;
         return;
@@ -1534,14 +1535,14 @@ void AutoRun::verifyStartCommand()
     const String timer = _camera->getRecordingTimer();
     if (timer.length() > 0 && timer != "00:00:00")
     {
-        Serial.printf("[AUTORUN] START CONFIRMED by timer: %s\n", timer.c_str());
+        Logger.printf("[AUTORUN] START CONFIRMED by timer: %s\n", timer.c_str());
         _startVerificationPending = false;
         return;
     }
 
     if (timedOut)
     {
-        Serial.println("[AUTORUN] WARNING: new CE81 received but camera NOT recording.");
+        Logger.println("[AUTORUN] WARNING: new CE81 received but camera NOT recording.");
         _startVerificationPending = false;
     }
 }
@@ -1557,19 +1558,19 @@ void AutoRun::synchronizeCameraWithAircraft()
 
     if (!_camera->isCommandChannelReady())
     {
-        Serial.println("[AUTORUN] Synchronization aborted: CE82 not ready");
+        Logger.println("[AUTORUN] Synchronization aborted: CE82 not ready");
         return;
     }
 
     if (!_fc->isArmKnown())
     {
-        Serial.println("[AUTORUN] Synchronization: aircraft state unknown, skipped");
+        Logger.println("[AUTORUN] Synchronization: aircraft state unknown, skipped");
         return;
     }
 
     const bool armed = _fc->isArmed();
 
-    Serial.printf("[AUTORUN] Synchronizing: aircraft %s\n",
+    Logger.printf("[AUTORUN] Synchronizing: aircraft %s\n",
                   armed ? "ARMED" : "DISARMED");
 
     // Allinea _lastArmed: evita un secondo evento ARM e un secondo shutter.

@@ -1,4 +1,5 @@
 #include "CameraBLE.h"
+#include "../log/LogBuffer.h"
 
 #include <ctype.h>
 #include <string.h>
@@ -181,17 +182,17 @@ static bool configureStaticRandomAddress()
     g_staticRandomAddressConfigured =
         typeOk && addrOk;
 
-    Serial.println();
-    Serial.println(
+    Logger.println();
+    Logger.println(
         "[BLE ID] Static-random identity configuration"
     );
 
-    Serial.printf(
+    Logger.printf(
         "[BLE ID] setOwnAddrType(RANDOM): %s\n",
         typeOk ? "OK" : "FAILED"
     );
 
-    Serial.printf(
+    Logger.printf(
         "[BLE ID] setOwnAddr():          %s\n",
         addrOk ? "OK" : "FAILED"
     );
@@ -201,12 +202,12 @@ static bool configureStaticRandomAddress()
         BLEAddress address =
             BLEDevice::getAddress();
 
-        Serial.printf(
+        Logger.printf(
             "[BLE ID] Active address: %s\n",
             address.toString().c_str()
         );
 
-        Serial.printf(
+        Logger.printf(
             "[BLE ID] Active type: %u (%s)\n",
             address.getType(),
             address.getType() == BLE_ADDR_RANDOM
@@ -215,7 +216,7 @@ static bool configureStaticRandomAddress()
         );
     }
 
-    Serial.println();
+    Logger.println();
 
     return g_staticRandomAddressConfigured;
 }
@@ -229,7 +230,7 @@ static void printBLEAddress(
     const ble_addr_t &addr
 )
 {
-    Serial.printf(
+    Logger.printf(
         "%02X:%02X:%02X:%02X:%02X:%02X",
         addr.val[5],
         addr.val[4],
@@ -248,7 +249,7 @@ static void printHexBytes(
 {
     for (size_t i = 0; i < length; i++)
     {
-        Serial.printf(
+        Logger.printf(
             "%02X ",
             data[i]
         );
@@ -258,20 +259,20 @@ static void printHexBytes(
 
 static void printBLEIdentityDiagnostics()
 {
-    Serial.println();
-    Serial.println("[BLE ID] ================================================");
-    Serial.println("[BLE ID] ESP32 BLE identity / bonding diagnostics");
+    Logger.println();
+    Logger.println("[BLE ID] ================================================");
+    Logger.println("[BLE ID] ESP32 BLE identity / bonding diagnostics");
 
     // Arduino-ESP32 3.3.11 exposes the address as BLEAddress
     // (not NimBLEAddress). BLEAddress also exposes the address type.
     BLEAddress ownAddress = BLEDevice::getAddress();
 
-    Serial.printf(
+    Logger.printf(
         "[BLE ID] ESP address      : %s\n",
         ownAddress.toString().c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "[BLE ID] ESP addr type   : %u (%s)\n",
         ownAddress.getType(),
         ownAddress.getType() == BLE_ADDR_PUBLIC
@@ -286,19 +287,19 @@ static void printBLEIdentityDiagnostics()
     // The authoritative per-connection security state is printed below
     // from ble_gap_conn_desc::sec_state:
     // encrypted / authenticated / bonded.
-    Serial.println(
+    Logger.println(
         "[BLE ID] Stored bond count: not exposed by this BLEDevice API"
     );
 
-    Serial.println(
+    Logger.println(
         "[BLE ID] Security bonding  : NOT ENABLED BY THIS FIRMWARE"
     );
 
-    Serial.println(
+    Logger.println(
         "[BLE ID] NOTE: diagnostics only; no bonding/security settings changed"
     );
 
-    Serial.println(
+    Logger.println(
         "[BLE ID] =================================================="
     );
 }
@@ -346,7 +347,7 @@ public:
 
         String value = bytesToHexString(rawValue);
 
-        Serial.printf(
+        Logger.printf(
             "[CE81 RX] rawLen=%u normalizedLen=%u\n",
             rawValue.length(),
             value.length()
@@ -387,7 +388,7 @@ public:
                 desc->conn_handle;
         }
 
-        Serial.printf(
+        Logger.printf(
             "[BLE] CE82 subscription: 0x%04X (%s)\n",
             subValue,
             (subValue & 0x0001) ? "notify ON" : "notify OFF"
@@ -475,7 +476,7 @@ public:
         g_lastConnectEvent = millis();
         g_reconnectDiagnosticActive = false;
 
-        Serial.printf(
+        Logger.printf(
             "[BLE] Connected (session %lu, handle %u)\n",
             (unsigned long)g_sessionNumber,
             g_connHandle
@@ -499,7 +500,7 @@ public:
         g_lastDisconnectEvent = millis();
         g_reconnectDiagnosticActive = false;
 
-        Serial.println("[BLE] Camera disconnected");
+        Logger.println("[BLE] Camera disconnected");
 
         if (g_manualPowerOffAdvertisingLock)
         {
@@ -508,7 +509,7 @@ public:
             // advertisement and immediately wake back up.
             BLEDevice::stopAdvertising();
 
-            Serial.println(
+            Logger.println(
                 "[BLE] Normal advertising SUPPRESSED (manual power-off lock)"
             );
         }
@@ -522,7 +523,7 @@ public:
             advertising->setMinPreferred(0x12);
             BLEDevice::startAdvertising();
 
-            Serial.println(
+            Logger.println(
                 "[BLE] Normal advertising restarted"
             );
         }
@@ -553,7 +554,7 @@ int wakeGapEventHandler(
     if (!camera || !event)
         return 0;
 
-    Serial.printf(
+    Logger.printf(
         "[GAP TRACE] event type=%d millis=%lu\n",
         event->type,
         millis()
@@ -563,11 +564,11 @@ int wakeGapEventHandler(
     {
         case BLE_GAP_EVENT_CONNECT:
         {
-            Serial.println(
+            Logger.println(
                 "[GAP EVENT] CONNECT"
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP EVENT] status = %d\n",
                 event->connect.status
             );
@@ -577,16 +578,16 @@ int wakeGapEventHandler(
                 const uint16_t handle =
                     event->connect.conn_handle;
 
-                Serial.printf(
+                Logger.printf(
                     "[GAP EVENT] handle = %u\n",
                     handle
                 );
 
-                Serial.println(
+                Logger.println(
                     "[GAP EVENT] Native GAP CONNECT belongs to the wake advertisement"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[GAP EVENT] Synchronizing CameraBLE GATT state now"
                 );
 
@@ -598,7 +599,7 @@ int wakeGapEventHandler(
             }
             else
             {
-                Serial.println(
+                Logger.println(
                     "[GAP EVENT] CONNECT FAILED"
                 );
             }
@@ -608,21 +609,21 @@ int wakeGapEventHandler(
 
         case BLE_GAP_EVENT_DISCONNECT:
         {
-            Serial.println(
+            Logger.println(
                 "[GAP EVENT] DISCONNECT"
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP EVENT] handle = %u\n",
                 event->disconnect.conn.conn_handle
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP EVENT] reason = %d\n",
                 event->disconnect.reason
             );
 
-            Serial.println(
+            Logger.println(
                 "[GAP EVENT] Synchronizing CameraBLE GATT disconnect state"
             );
 
@@ -637,16 +638,16 @@ int wakeGapEventHandler(
 
         case BLE_GAP_EVENT_MTU:
         {
-            Serial.println(
+            Logger.println(
                 "[GAP EVENT] MTU"
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP EVENT] handle = %u\n",
                 event->mtu.conn_handle
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP EVENT] mtu = %u\n",
                 event->mtu.value
             );
@@ -741,7 +742,7 @@ void CameraBLE::begin()
 
 void CameraBLE::setupBLE()
 {
-    Serial.println(
+    Logger.println(
         "[BLE] Initializing BLE..."
     );
 
@@ -835,7 +836,7 @@ void CameraBLE::setupBLE()
     g_ce82Handle =
         _txCharacteristic->getHandle();
 
-    Serial.printf(
+    Logger.printf(
         "[BLE] CE82 native value handle = 0x%04X\n",
         g_ce82Handle
     );
@@ -974,7 +975,7 @@ void CameraBLE::setupBLE()
 
     BLEDevice::startAdvertising();
 
-    Serial.println(
+    Logger.println(
         "[BLE] Normal advertising started"
     );
 }
@@ -995,30 +996,30 @@ void CameraBLE::update()
         !_oldDeviceConnected
     )
     {
-        Serial.println();
-        Serial.println(
+        Logger.println();
+        Logger.println(
             "[BLE] ===== CONNECT EDGE ====="
         );
 
-        Serial.println(
+        Logger.println(
             "[BLE] Camera GATT connection established"
         );
 
-        Serial.printf(
+        Logger.printf(
             "[BLE] Session: %lu\n",
             (unsigned long)g_sessionNumber
         );
 
-        Serial.printf(
+        Logger.printf(
             "[BLE] Handle: %u\n",
             g_connHandle
         );
 
-        Serial.println(
+        Logger.println(
             "[BLE] Connection state: SYNCHRONIZED BY NIMBLE GATT CALLBACK"
         );
 
-        Serial.printf(
+        Logger.printf(
             "[BLE] CE82 notify subscription: %s\n",
             g_ce82NotifyEnabled
                 ? "ENABLED"
@@ -1027,7 +1028,7 @@ void CameraBLE::update()
 
         if (g_peerAddressValid)
         {
-            Serial.print(
+            Logger.print(
                 "[BLE] Peer: "
             );
 
@@ -1035,7 +1036,7 @@ void CameraBLE::update()
                 g_peerAddress
             );
 
-            Serial.println();
+            Logger.println();
         }
 
         printConnectionDiagnostics(
@@ -1070,7 +1071,7 @@ void CameraBLE::update()
                 g_lastReconnectDiagnosticPrint =
                     millis();
 
-                Serial.printf(
+                Logger.printf(
                     "[RECONNECT TRACE] +%lu ms "
                     "session=%lu "
                     "handle=%u "
@@ -1110,31 +1111,31 @@ void CameraBLE::update()
         }
         else
         {
-            Serial.println();
-            Serial.println(
+            Logger.println();
+            Logger.println(
                 "[RECONNECT TRACE] ===== 10 SECOND WINDOW ENDED ====="
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[RECONNECT TRACE] Final CE82 subscription = 0x%04X\n",
                 g_ce82SubscriptionValue
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[RECONNECT TRACE] Final CE82 notify = %s\n",
                 g_ce82NotifyEnabled
                     ? "YES"
                     : "NO"
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[RECONNECT TRACE] CE82 subscribe event = %s\n",
                 g_lastCE82SubscribeEvent != 0
                     ? "SEEN"
                     : "NOT SEEN"
             );
 
-            Serial.println(
+            Logger.println(
                 "[RECONNECT TRACE] ==========================================="
             );
 
@@ -1171,11 +1172,11 @@ void CameraBLE::update()
                 lastTimeoutLog =
                     millis();
 
-                Serial.println(
+                Logger.println(
                     "[TELEMETRY] CE81 TIMEOUT"
                 );
 
-                Serial.println(
+                Logger.println(
                     "[WARNING] GATT connected but no recent CE81 data"
                 );
 
@@ -1193,16 +1194,16 @@ void CameraBLE::update()
         _oldDeviceConnected
     )
     {
-        Serial.println();
-        Serial.println(
+        Logger.println();
+        Logger.println(
             "[BLE] ===== DISCONNECT EDGE ====="
         );
 
-        Serial.println(
+        Logger.println(
             "[BLE] Camera GATT connection lost"
         );
 
-        Serial.printf(
+        Logger.printf(
             "[BLE] Session: %lu\n",
             (unsigned long)g_sessionNumber
         );
@@ -1217,13 +1218,13 @@ void CameraBLE::update()
             {
                 BLEDevice::stopAdvertising();
 
-                Serial.println(
+                Logger.println(
                     "[BLE] Normal advertising SUPPRESSED (manual power-off lock)"
                 );
             }
             else
             {
-                Serial.println(
+                Logger.println(
                     "[BLE] Restarting normal advertising..."
                 );
 
@@ -1252,7 +1253,7 @@ void CameraBLE::update()
 
                 BLEDevice::startAdvertising();
 
-                Serial.println(
+                Logger.println(
                     "[BLE] Normal advertising restarted"
                 );
             }
@@ -1290,7 +1291,7 @@ void CameraBLE::handleNativeGapConnection(
     {
         if (handle == BLE_HS_CONN_HANDLE_NONE)
         {
-            Serial.println(
+            Logger.println(
                 "[GAP SYNC] CONNECT received with invalid handle"
             );
             return;
@@ -1303,7 +1304,7 @@ void CameraBLE::handleNativeGapConnection(
             g_connHandle == handle
         )
         {
-            Serial.printf(
+            Logger.printf(
                 "[GAP SYNC] CONNECT duplicate ignored; handle=%u\n",
                 handle
             );
@@ -1326,8 +1327,8 @@ void CameraBLE::handleNativeGapConnection(
             }
         }
 
-        Serial.println();
-        Serial.println(
+        Logger.println();
+        Logger.println(
             ">>> GO 3S NATIVE GAP CONNECT SYNC <<<"
         );
 
@@ -1353,50 +1354,50 @@ void CameraBLE::handleNativeGapConnection(
             g_lastConnectEvent =
                 millis();
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP SYNC] Peer connection details recovered"
             );
 
-            Serial.println();
+            Logger.println();
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP SYNC] Peer ID type=%u (%s)\n",
                 connectionDesc->peer_id_addr.type,
                 connectionDesc->peer_id_addr.type == BLE_ADDR_PUBLIC ? "PUBLIC" : "RANDOM"
             );
 
-            Serial.print("[GAP SYNC] Peer ID: ");
+            Logger.print("[GAP SYNC] Peer ID: ");
             printBLEAddress(connectionDesc->peer_id_addr);
-            Serial.println();
+            Logger.println();
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP SYNC] Peer OTA type=%u (%s)\n",
                 connectionDesc->peer_ota_addr.type,
                 connectionDesc->peer_ota_addr.type == BLE_ADDR_PUBLIC ? "PUBLIC" : "RANDOM"
             );
 
-            Serial.print("[GAP SYNC] Peer OTA: ");
+            Logger.print("[GAP SYNC] Peer OTA: ");
             printBLEAddress(connectionDesc->peer_ota_addr);
-            Serial.println();
+            Logger.println();
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP SYNC] Security: encrypted=%u authenticated=%u bonded=%u\n",
                 connectionDesc->sec_state.encrypted,
                 connectionDesc->sec_state.authenticated,
                 connectionDesc->sec_state.bonded
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP SYNC] Interval: %u\n",
                 connectionDesc->conn_itvl
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP SYNC] Latency: %u\n",
                 connectionDesc->conn_latency
             );
 
-            Serial.printf(
+            Logger.printf(
                 "[GAP SYNC] Supervision timeout: %u\n",
                 connectionDesc->supervision_timeout
             );
@@ -1406,26 +1407,26 @@ void CameraBLE::handleNativeGapConnection(
             g_peerAddressValid = false;
             g_lastConnectEvent = millis();
 
-            Serial.println(
+            Logger.println(
                 "[GAP SYNC] Connection descriptor not available"
             );
         }
 
-        Serial.printf(
+        Logger.printf(
             "[GAP SYNC] Session: %lu\n",
             (unsigned long)g_sessionNumber
         );
 
-        Serial.printf(
+        Logger.printf(
             "[GAP SYNC] GATT handle: %u\n",
             g_connHandle
         );
 
-        Serial.println(
+        Logger.println(
             "[GAP SYNC] _deviceConnected = TRUE"
         );
 
-        Serial.println(
+        Logger.println(
             "[GAP SYNC] Waiting for GO 3S CE82 subscription..."
         );
 
@@ -1443,7 +1444,7 @@ void CameraBLE::handleNativeGapConnection(
         g_connHandle == BLE_HS_CONN_HANDLE_NONE
     )
     {
-        Serial.printf(
+        Logger.printf(
             "[GAP SYNC] DISCONNECT duplicate ignored; handle=%u\n",
             handle
         );
@@ -1456,7 +1457,7 @@ void CameraBLE::handleNativeGapConnection(
         g_connHandle != handle
     )
     {
-        Serial.printf(
+        Logger.printf(
             "[GAP SYNC] DISCONNECT for non-current handle ignored; current=%u event=%u\n",
             g_connHandle,
             handle
@@ -1464,8 +1465,8 @@ void CameraBLE::handleNativeGapConnection(
         return;
     }
 
-    Serial.println();
-    Serial.println(
+    Logger.println();
+    Logger.println(
         ">>> GO 3S NATIVE GAP DISCONNECT SYNC <<<"
     );
 
@@ -1485,11 +1486,11 @@ void CameraBLE::handleNativeGapConnection(
 
     g_reconnectDiagnosticActive = false;
 
-    Serial.println(
+    Logger.println(
         "[GAP SYNC] _deviceConnected = FALSE"
     );
 
-    Serial.println(
+    Logger.println(
         "[GAP SYNC] CE82 subscription state cleared"
     );
 }
@@ -1523,7 +1524,7 @@ void CameraBLE::handleCE82Subscribe(
         millis();
 
 
-    Serial.printf(
+    Logger.printf(
         "[BLE] CE82 subscription: 0x%04X (%s)\n",
         subValue,
         g_ce82NotifyEnabled ? "notify ON" : "notify OFF"
@@ -1543,7 +1544,7 @@ void CameraBLE::handleCE82Status(
     if (status != BLECharacteristicCallbacks::SUCCESS_NOTIFY &&
         status != BLECharacteristicCallbacks::SUCCESS_INDICATE)
     {
-        Serial.printf(
+        Logger.printf(
             "[BLE] CE82 notify error: status=%d code=%lu\n",
             (int)status,
             (unsigned long)code
@@ -1565,7 +1566,7 @@ void CameraBLE::toggleDebug()
 {
     g_debugEnabled = !g_debugEnabled;
 
-    Serial.printf(
+    Logger.printf(
         "[DEBUG] Full diagnostics %s\n",
         g_debugEnabled ? "ON" : "OFF"
     );
@@ -1698,21 +1699,9 @@ String CameraBLE::getModeName() const
 }
 
 
-String CameraBLE::getShootingMode() const
-{
-    return _status.shootingMode;
-}
-
-
 String CameraBLE::getLensMode() const
 {
     return _status.lensMode;
-}
-
-
-String CameraBLE::getPhotoTimer() const
-{
-    return _status.photoTimer;
 }
 
 
@@ -1724,24 +1713,6 @@ bool CameraBLE::isPhotoCaptureActive() const
 
 // Legacy compatibility only. PureShot is NOT exposed by the observed
 // CE81 telemetry, so these values are intentionally always inactive.
-bool CameraBLE::isPureShotCountdown() const
-{
-    return false;
-}
-
-
-String CameraBLE::getPureShotValue() const
-{
-    return "";
-}
-
-
-String CameraBLE::getModeCode() const
-{
-    return _status.modeCode;
-}
-
-
 unsigned long CameraBLE::getLastPacketTime() const
 {
     return _lastPacketTime;
@@ -1800,7 +1771,7 @@ void CameraBLE::handleCameraPacket(
     _cameraSeen = true;
     _lastPacketTime = millis();
 
-    Serial.printf(
+    Logger.printf(
         "[CE81 RX] HEX: %s\n",
         value.c_str()
     );
@@ -1849,7 +1820,7 @@ void CameraBLE::handleCameraPacket(
                 _status.recording = false;
                 _status.recordingKnown = true;
 
-                Serial.println(
+                Logger.println(
                     "[PHOTO] CAPTURE ACTIVE"
                 );
             }
@@ -1868,7 +1839,7 @@ void CameraBLE::handleCameraPacket(
                     _status.recordingTimer = "00:00:00";
                 }
 
-                Serial.println(
+                Logger.println(
                     "[RECORDING] ACTIVE"
                 );
             }
@@ -1884,7 +1855,7 @@ void CameraBLE::handleCameraPacket(
                 _status.recordingKnown = false;
                 _status.photoCaptureActive = true;
 
-                Serial.println(
+                Logger.println(
                     "[CAPTURE] ACTIVE - shooting mode unknown (pending mode)"
                 );
             }
@@ -1900,13 +1871,13 @@ void CameraBLE::handleCameraPacket(
 
             if (isPhotoShootingMode(_status.shootingMode))
             {
-                Serial.println(
+                Logger.println(
                     "[PHOTO] CAPTURE INACTIVE"
                 );
             }
             else
             {
-                Serial.println(
+                Logger.println(
                     "[RECORDING] INACTIVE"
                 );
             }
@@ -1955,7 +1926,7 @@ void CameraBLE::decodeType10(
     if (ascii.length() == 0)
         return;
 
-    Serial.printf(
+    Logger.printf(
         "[CE81 ASCII] %s\n",
         ascii.c_str()
     );
@@ -1971,7 +1942,7 @@ void CameraBLE::decodeType10(
     {
         _status.recordingTimer = ascii;
 
-        Serial.printf(
+        Logger.printf(
             "[RECORDING TIMER] %s\n",
             _status.recordingTimer.c_str()
         );
@@ -1987,7 +1958,7 @@ void CameraBLE::decodeType10(
     {
         _status.remainingPhotos = ascii;
 
-        Serial.printf(
+        Logger.printf(
             "[PHOTOS REMAINING] %s\n",
             _status.remainingPhotos.c_str()
         );
@@ -2004,7 +1975,7 @@ void CameraBLE::decodeType10(
         // Keep the photo counter independent. The OSD selects either
         // remainingPhotos or remainingRuntime from the current shooting mode.
 
-        Serial.printf(
+        Logger.printf(
             "[REMAINING RUNTIME] %s\n",
             _status.remainingRuntime.c_str()
         );
@@ -2165,40 +2136,40 @@ void CameraBLE::decodeMode(
         _status.photoTimer = "";
     }
 
-    Serial.printf(
+    Logger.printf(
         "[MODE] Shooting mode: %s\n",
         _status.shootingMode.length()
             ? _status.shootingMode.c_str()
             : "UNKNOWN"
     );
 
-    Serial.println(
+    Logger.println(
         "[MODE] ------------------------------"
     );
 
-    Serial.printf(
+    Logger.printf(
         "[MODE] Full: %s\n",
         _status.modeString.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "[MODE] Field 1: %s\n",
         _status.resolution.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "[MODE] Field 2: %s\n",
         _status.setting.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "[MODE] Lens/FOV: %s\n",
         _status.lensMode.length()
             ? _status.lensMode.c_str()
             : ""
     );
 
-    Serial.printf(
+    Logger.printf(
         "[MODE] Shooting mode: %s\n",
         _status.shootingMode.length()
             ? _status.shootingMode.c_str()
@@ -2207,13 +2178,13 @@ void CameraBLE::decodeMode(
 
     if (_status.photoTimer.length() > 0)
     {
-        Serial.printf(
+        Logger.printf(
             "[MODE] Photo timer: %s\n",
             _status.photoTimer.c_str()
         );
     }
 
-    Serial.println(
+    Logger.println(
         "[MODE] ------------------------------"
     );
 }
@@ -2246,7 +2217,7 @@ void CameraBLE::decodeType02Mode(
     // already known PHOTO/VIDEO mode with UNKNOWN.
     if (familyCode == "50")
     {
-        Serial.printf(
+        Logger.printf(
             "[CAPTURE SUBSTATE] code=0x%s family=0x%s\n",
             modeCode.c_str(),
             familyCode.c_str()
@@ -2328,7 +2299,7 @@ void CameraBLE::decodeType02Mode(
         _status.photoTimer = "";
     }
 
-    Serial.printf(
+    Logger.printf(
         "[MODE STATUS] code=0x%s family=0x%s -> %s\n",
         modeCode.c_str(),
         familyCode.c_str(),
@@ -2400,7 +2371,7 @@ void CameraBLE::decodeBatteryState(
             break;
     }
 
-    Serial.printf(
+    Logger.printf(
         "[BATTERY] state=0x%02X bars=%u description=%s\n",
         state,
         _status.batteryBars,
@@ -2616,7 +2587,7 @@ void CameraBLE::printHex(
     const String &value
 )
 {
-    Serial.print(
+    Logger.print(
         "[CE81] HEX: "
     );
 
@@ -2629,13 +2600,13 @@ void CameraBLE::printHex(
         uint8_t b =
             (uint8_t)value[i];
 
-        Serial.printf(
+        Logger.printf(
             "%02X ",
             b
         );
     }
 
-    Serial.println();
+    Logger.println();
 }
 
 
@@ -2647,7 +2618,7 @@ void CameraBLE::printAscii(
     const String &value
 )
 {
-    Serial.print(
+    Logger.print(
         "[CE81] ASCII: "
     );
 
@@ -2665,19 +2636,19 @@ void CameraBLE::printAscii(
             c <= 126
         )
         {
-            Serial.write(
+            Logger.write(
                 c
             );
         }
         else
         {
-            Serial.print(
+            Logger.print(
                 '.'
             );
         }
     }
 
-    Serial.println();
+    Logger.println();
 }
 
 
@@ -2690,7 +2661,7 @@ void CameraBLE::printTxHex(
     size_t length
 )
 {
-    Serial.print(
+    Logger.print(
         "[TX] CE82 HEX: "
     );
 
@@ -2700,13 +2671,13 @@ void CameraBLE::printTxHex(
         i++
     )
     {
-        Serial.printf(
+        Logger.printf(
             "%02X ",
             data[i]
         );
     }
 
-    Serial.println();
+    Logger.println();
 }
 
 
@@ -2721,7 +2692,7 @@ bool CameraBLE::sendCommand(
 {
     if (!_deviceConnected)
     {
-        Serial.printf(
+        Logger.printf(
             "[ERROR] %s: camera not connected\n",
             label
         );
@@ -2731,7 +2702,7 @@ bool CameraBLE::sendCommand(
 
     if (_txCharacteristic == nullptr)
     {
-        Serial.printf(
+        Logger.printf(
             "[ERROR] %s: CE82 characteristic is NULL\n",
             label
         );
@@ -2768,32 +2739,32 @@ bool CameraBLE::sendCommand(
     _txCharacteristic->notify();
 
 
-    Serial.printf(
+    Logger.printf(
         "[TX] %s\n",
         label
     );
 
-    Serial.printf(
+    Logger.printf(
         "[TX] Session: %lu\n",
         (unsigned long)g_sessionNumber
     );
 
-    Serial.printf(
+    Logger.printf(
         "[TX] GATT handle: %u\n",
         g_connHandle
     );
 
-    Serial.printf(
+    Logger.printf(
         "[TX] Sequence: 0x%02X\n",
         sequence
     );
 
-    Serial.printf(
+    Logger.printf(
         "[TX] Button: 0x%02X\n",
         button
     );
 
-    Serial.printf(
+    Logger.printf(
         "[TX] CE82 subscription before notify: 0x%04X (%s)\n",
         g_ce82SubscriptionValue,
         g_ce82NotifyEnabled
@@ -2806,7 +2777,7 @@ bool CameraBLE::sendCommand(
         sizeof(packet)
     );
 
-    Serial.println(
+    Logger.println(
         "[TX] CE82 notify() executed"
     );
 
@@ -2870,13 +2841,13 @@ void CameraBLE::powerOff()
 
     if (!_deviceConnected)
     {
-        Serial.println("[ERROR] POWER OFF: camera not connected");
+        Logger.println("[ERROR] POWER OFF: camera not connected");
         return;
     }
 
     if (_txCharacteristic == nullptr)
     {
-        Serial.println("[ERROR] POWER OFF: CE82 characteristic is NULL");
+        Logger.println("[ERROR] POWER OFF: CE82 characteristic is NULL");
         return;
     }
 
@@ -2889,11 +2860,11 @@ void CameraBLE::powerOff()
     // Stop any normal advertising that may still be active.
     BLEDevice::stopAdvertising();
 
-    Serial.println();
-    Serial.println("========================================");
-    Serial.println("[TX] POWER OFF - HELD POWER COMMAND");
-    Serial.println("[TX] Sending STATE=0x03 frames every 20 ms");
-    Serial.println("========================================");
+    Logger.println();
+    Logger.println("========================================");
+    Logger.println("[TX] POWER OFF - HELD POWER COMMAND");
+    Logger.println("[TX] Sending STATE=0x03 frames every 20 ms");
+    Logger.println("========================================");
 
     static const uint8_t BUTTON_POWER = 0x00;
     static const uint8_t STATE_HELD = 0x03;
@@ -2935,7 +2906,7 @@ void CameraBLE::powerOff()
 
             _txCharacteristic->notify();
 
-            Serial.printf(
+            Logger.printf(
                 "[TX] POWER HOLD #%lu seq=0x%02X\n",
                 framesSent + 1,
                 packet[4]
@@ -2954,11 +2925,11 @@ void CameraBLE::powerOff()
         delay(1);
     }
 
-    Serial.printf(
+    Logger.printf(
         "[TX] POWER OFF hold finished - %lu frames sent\n",
         framesSent
     );
-    Serial.println();
+    Logger.println();
 }
 
 
@@ -2997,7 +2968,7 @@ void CameraBLE::wake()
     g_ce82NotifyEnabled = false;
     g_ce82SubscriptionValue = 0;
 
-    Serial.println("[WAKE] Sending GO 3S wake beacon...");
+    Logger.println("[WAKE] Sending GO 3S wake beacon...");
 
     BLEDevice::stopAdvertising();
     delay(100);
@@ -3025,7 +2996,7 @@ void CameraBLE::wake()
     advertising->setMinPreferred(0x0);
     advertising->start();
 
-    Serial.println("[WAKE] Beacon active (10 s window)");
+    Logger.println("[WAKE] Beacon active (10 s window)");
 
     const unsigned long started = millis();
 
@@ -3033,7 +3004,7 @@ void CameraBLE::wake()
     {
         if (_deviceConnected)
         {
-            Serial.println("[WAKE] Camera connected");
+            Logger.println("[WAKE] Camera connected");
             g_wakeActive = false;
             return;
         }
@@ -3045,7 +3016,7 @@ void CameraBLE::wake()
 
     if (_deviceConnected)
     {
-        Serial.println("[WAKE] Camera connected");
+        Logger.println("[WAKE] Camera connected");
         g_wakeActive = false;
         return;
     }
@@ -3059,7 +3030,7 @@ void CameraBLE::wake()
 
     BLEDevice::startAdvertising();
 
-    Serial.println("[WAKE] No connection - normal advertising restored");
+    Logger.println("[WAKE] No connection - normal advertising restored");
     g_wakeActive = false;
 }
 
@@ -3085,63 +3056,63 @@ void CameraBLE::printConnectionDiagnostics(
 
 void CameraBLE::printStatus()
 {
-    Serial.println();
-    Serial.println(
+    Logger.println();
+    Logger.println(
         "========================================"
     );
 
-    Serial.println(
+    Logger.println(
         "          CAMERA STATUS"
     );
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
-    Serial.printf(
+    Logger.printf(
         "GATT connected : %s\n",
         _deviceConnected
             ? "YES"
             : "NO"
     );
 
-    Serial.printf(
+    Logger.printf(
         "CE82 notify    : %s\n",
         g_ce82NotifyEnabled
             ? "ENABLED"
             : "DISABLED"
     );
 
-    Serial.printf(
+    Logger.printf(
         "CE82 sub value : 0x%04X\n",
         g_ce82SubscriptionValue
     );
 
-    Serial.printf(
+    Logger.printf(
         "Camera seen    : %s\n",
         _cameraSeen
             ? "YES"
             : "NO"
     );
 
-    Serial.printf(
+    Logger.printf(
         "Session        : %lu\n",
         (unsigned long)g_sessionNumber
     );
 
-    Serial.printf(
+    Logger.printf(
         "GATT handle    : %u\n",
         g_connHandle
     );
 
-    Serial.printf(
+    Logger.printf(
         "TX sequence    : 0x%02X\n",
         g_txSequence
     );
 
     if (g_peerAddressValid)
     {
-        Serial.print(
+        Logger.print(
             "Peer           : "
         );
 
@@ -3149,11 +3120,11 @@ void CameraBLE::printStatus()
             g_peerAddress
         );
 
-        Serial.println();
+        Logger.println();
     }
     else
     {
-        Serial.println(
+        Logger.println(
             "Peer           : NONE"
         );
     }
@@ -3161,103 +3132,103 @@ void CameraBLE::printStatus()
 
     if (_lastPacketTime == 0)
     {
-        Serial.println(
+        Logger.println(
             "CE81 telemetry : NEVER"
         );
     }
     else
     {
-        Serial.printf(
+        Logger.printf(
             "CE81 telemetry : %lu ms ago\n",
             millis() - _lastPacketTime
         );
     }
 
 
-    Serial.printf(
+    Logger.printf(
         "Recording known: %s\n",
         _status.recordingKnown
             ? "YES"
             : "NO"
     );
 
-    Serial.printf(
+    Logger.printf(
         "Recording      : %s\n",
         _status.recording
             ? "ACTIVE"
             : "INACTIVE"
     );
 
-    Serial.printf(
+    Logger.printf(
         "Timer          : %s\n",
         _status.recordingTimer.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "Remaining      : %s\n",
         _status.remainingTime.c_str()
     );
 
 
-    Serial.printf(
+    Logger.printf(
         "Battery known  : %s\n",
         _status.batteryKnown
             ? "YES"
             : "NO"
     );
 
-    Serial.printf(
+    Logger.printf(
         "Battery state  : 0x%02X\n",
         _status.batteryState
     );
 
-    Serial.printf(
+    Logger.printf(
         "Battery bars   : %u\n",
         _status.batteryBars
     );
 
-    Serial.printf(
+    Logger.printf(
         "Battery desc   : %s\n",
         _status.batteryDescription.c_str()
     );
 
 
-    Serial.printf(
+    Logger.printf(
         "Mode full      : %s\n",
         _status.modeString.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "Resolution     : %s\n",
         _status.resolution.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "Setting        : %s\n",
         _status.setting.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "Mode           : %s\n",
         _status.mode.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "Shooting mode  : %s\n",
         _status.shootingMode.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "Lens/FOV       : %s\n",
         _status.lensMode.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "Photo timer    : %s\n",
         _status.photoTimer.c_str()
     );
 
-    Serial.printf(
+    Logger.printf(
         "Photo capture  : %s\n",
         _status.photoCaptureActive
             ? "ACTIVE"
@@ -3265,7 +3236,7 @@ void CameraBLE::printStatus()
     );
 
 
-    Serial.println(
+    Logger.println(
         "========================================"
     );
 
