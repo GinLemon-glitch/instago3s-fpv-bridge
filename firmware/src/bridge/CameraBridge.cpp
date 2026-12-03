@@ -1,4 +1,5 @@
 #include "CameraBridge.h"
+#include "../log/LogBuffer.h"
 
 #include "../fc/FCInterface.h"
 
@@ -13,11 +14,11 @@ void CameraBridge::begin(
 
     reset();
 
-    Serial.println(
+    Logger.println(
         "[BRIDGE] Camera Bridge initialized"
     );
 
-    Serial.printf(
+    Logger.printf(
         "[BRIDGE] RC shutter = CH%u\n",
         static_cast<unsigned>(
             _shutterChannel + 1
@@ -100,7 +101,7 @@ void CameraBridge::update()
     {
         _shutterState = newState;
 
-        Serial.printf(
+        Logger.printf(
             "[BRIDGE] CH%u initial = %s\n",
             static_cast<unsigned>(
                 _shutterChannel + 1
@@ -132,7 +133,7 @@ void CameraBridge::update()
     {
         _shutterEvent = true;
 
-        Serial.println(
+        Logger.println(
             "[BRIDGE] SHUTTER EVENT"
         );
     }
@@ -177,7 +178,7 @@ void CameraBridge::setShutterChannel(
     reset();
 
 
-    Serial.printf(
+    Logger.printf(
         "[BRIDGE] RC shutter channel = CH%u\n",
         static_cast<unsigned>(
             _shutterChannel + 1

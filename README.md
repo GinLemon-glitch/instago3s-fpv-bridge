@@ -17,7 +17,7 @@ Bridge BLE tra una **Insta360 GO 3S** e una **flight controller FPV**, basato su
 - **DISARM → stop**: all'atterraggio, la registrazione viene fermata. Se lo stato camera è sconosciuto (es. dopo un crash), il firmware **non invia nulla**: la camera resta accesa e localizzabile con l'app Insta360.
 - **Comando radio**: un canale RC configurabile funge da shutter toggle in volo (stop/riprendi registrazione).
 - **OSD Betaflight**: stato camera, batteria, modalità, timer e tempo residuo vengono inviati alla FC come custom messages MSP2.
-- **WebUI + OTA**: interfaccia web su AP `GO3S-CAM-BRIDGE` per stato, comandi manuali, aggiornamento firmware.
+- **WebUI + OTA**: interfaccia web su AP `GO3S-FPV-BRIDGE` per stato, comandi manuali, aggiornamento firmware.
 
 ---
 
@@ -49,8 +49,14 @@ Serve [PlatformIO](https://platformio.org/) (estensione VS Code o CLI).
 cd firmware
 pio run                                              # compila
 pio run -t upload                                    # flash via USB
-pio run -e sparkfun_pro_micro_esp32c3_ota -t upload  # flash via OTA (connesso all'AP GO3S-CAM-BRIDGE)
+pio run -e sparkfun_pro_micro_esp32c3_ota -t upload  # flash via OTA (connesso all'AP GO3S-FPV-BRIDGE)
 pio device monitor                                   # monitor seriale 115200
+pio test -e native                                   # test della logica sul computer, senza ESP32
+```
+
+I test (`firmware/test/`) controllano la lettura dei messaggi MSP dalla FC (ARM, link perso, canali RC, checksum) e il tasto di scatto sulla radio. Girano anche in automatico su GitHub a ogni push, prima della compilazione.
+
+```
 ```
 
 ---
@@ -78,9 +84,11 @@ pio device monitor                                   # monitor seriale 115200
 | `?` | HELP |
 
 ### WebUI
-- SSID: `GO3S-CAM-BRIDGE`
+- SSID: `GO3S-FPV-BRIDGE`
 - Password: `12345678`
 - URL: `http://192.168.4.1`
+- Pagina **LOGS**: contatori del collegamento MSP (risposte valide, errori CRC, versione API), ultimo pacchetto dalla camera e le ultime righe del log seriale, aggiornate ogni 2 s.
+- **In volo l'access point è spento**: all'ARM il Wi-Fi si spegne (niente WebUI né OTA), al DISARM confermato dalla FC si riaccende. Se il collegamento con la FC si perde dopo l'ARM, il Wi-Fi resta spento.
 
 ### OTA
 - Hostname: `GO3S-CAM-BRIDGE`
@@ -114,7 +122,11 @@ pio device monitor                                   # monitor seriale 115200
         ├── autorun/   AutoRun.cpp/.h       # logica ARM/DISARM
         ├── osd/       CameraOSD.cpp/.h     # messaggi OSD Betaflight
         ├── web/       WebUI.cpp/.h         # WebUI + OTA
+        ├── log/       LogBuffer.cpp/.h     # copia del log seriale per la pagina LOGS
         └── led/       LedStatus.cpp/.h
+    └── test/
+        ├── stub/Arduino.h                  # Arduino minimo per i test sul computer
+        └── test_logic/test_logic.cpp       # test MSP + tasto radio
 ```
 
 ---

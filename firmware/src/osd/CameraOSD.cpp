@@ -1,4 +1,5 @@
 #include "CameraOSD.h"
+#include "../log/LogBuffer.h"
 #include "../camera/CameraBLE.h"
 #include "../fc/FCInterface.h"
 
@@ -12,13 +13,10 @@ void CameraOSD::begin(CameraBLE &camera, FCInterface &fc)
 {
     _camera = &camera;
     _fc = &fc;
-    _lastMessage1 = "";
-    _lastMessage2 = "";
-    _lastMessage3 = "";
+    for (uint8_t i = 0; i < MESSAGE_COUNT; i++) _lastMessage[i] = "";
     _lastUpdate = 0;
-    _lastBlink = millis();
-    _blinkState = true;
-    Serial.println("[OSD] CameraOSD started");
+    _lastResend = 0;
+    Logger.println("[OSD] CameraOSD started");
 }
 
 void CameraOSD::update()
@@ -26,22 +24,18 @@ void CameraOSD::update()
     if (_camera == nullptr || _fc == nullptr) return;
     unsigned long now = millis();
 
-    if (now - _lastBlink >= BLINK_INTERVAL)
-    {
-        _lastBlink = now;
-        _blinkState = !_blinkState;
-    }
-
     if (now - _lastUpdate < UPDATE_INTERVAL) return;
     _lastUpdate = now;
 
-    String message1 = buildCameraStatusMessage();
-    String message2 = buildCameraInfoMessage();
-    String message3 = buildCameraRemainingMessage();
+    // Ogni RESEND_INTERVAL i messaggi si rimandano anche se uguali:
+    // Betaflight li tiene in RAM e li perde se l'FC si riavvia.
+    // Costo: 3 messaggi MSP ogni 5 s, contro le ~20 richieste/s del polling.
+    bool resend = (now - _lastResend >= RESEND_INTERVAL);
+    if (resend) _lastResend = now;
 
-    updateMessage1(message1);
-    updateMessage2(message2);
-    updateMessage3(message3);
+    updateMessage(0, buildCameraStatusMessage(), resend);
+    updateMessage(1, buildCameraInfoMessage(), resend);
+    updateMessage(2, buildCameraRemainingMessage(), resend);
 }
 
 String CameraOSD::buildCameraStatusMessage()
@@ -70,6 +64,9 @@ String CameraOSD::buildCameraStatusMessage()
 
 String CameraOSD::buildCameraInfoMessage()
 {
+    // Camera scollegata: i dati di modalita' sono quelli vecchi, non mostrarli.
+    if (!_camera->isConnected()) return "-";
+
     String message;
     message += batteryGlyph();
     message += " ";
@@ -104,6 +101,8 @@ String CameraOSD::buildCameraInfoMessage()
 
 String CameraOSD::buildCameraRemainingMessage()
 {
+    if (!_camera->isConnected()) return "REM --";
+
     // During an active photo capture, the photo count is authoritative.
     // Never show the video runtime in this state.
     if (_camera->isPhotoCaptureActive())
@@ -159,6 +158,11 @@ String CameraOSD::buildCameraRemainingMessage()
 
 char CameraOSD::batteryGlyph()
 {
+    // Camera scollegata o livello non ancora ricevuto / codice sconosciuto:
+    // nessuna icona, altrimenti l'OSD mostrerebbe "batteria scarica".
+    if (!_camera->isConnected() || !_camera->isBatteryKnown())
+        return '-';
+
     int bars = _camera->getBatteryBars();
 
     if (bars >= 4) return (char)SYM_BATT_FULL;
@@ -169,32 +173,16 @@ char CameraOSD::batteryGlyph()
     return (char)SYM_BATT_EMPTY;
 }
 
-void CameraOSD::updateMessage1(const String &message)
+void CameraOSD::updateMessage(uint8_t slot, const String &message, bool force)
 {
-    if (message == _lastMessage1) return;
+    if (!force && message == _lastMessage[slot]) return;
 
-    _lastMessage1 = message;
-    _fc->setOsdMessage(0, message);
+    // Si considera inviato solo se l'FC era collegato: altrimenti
+    // si riprova al giro successivo.
+    if (!_fc->setOsdMessage(slot, message)) return;
 
-    Serial.printf("[OSD] MSG1: %s\\n", message.c_str());
-}
+    if (message != _lastMessage[slot])
+        Logger.printf("[OSD] MSG%u: %s\n", (unsigned)(slot + 1), message.c_str());
 
-void CameraOSD::updateMessage2(const String &message)
-{
-    if (message == _lastMessage2) return;
-
-    _lastMessage2 = message;
-    _fc->setOsdMessage(1, message);
-
-    Serial.printf("[OSD] MSG2: %s\\n", message.c_str());
-}
-
-void CameraOSD::updateMessage3(const String &message)
-{
-    if (message == _lastMessage3) return;
-
-    _lastMessage3 = message;
-    _fc->setOsdMessage(2, message);
-
-    Serial.printf("[OSD] MSG3: %s\\n", message.c_str());
+    _lastMessage[slot] = message;
 }

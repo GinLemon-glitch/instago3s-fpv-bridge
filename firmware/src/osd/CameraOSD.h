@@ -20,33 +20,24 @@ private:
     CameraBLE *_camera = nullptr;
     FCInterface *_fc = nullptr;
 
-    String _lastMessage1;
-    String _lastMessage2;
-    String _lastMessage3;
+    static constexpr uint8_t MESSAGE_COUNT = 3;
+
+    String _lastMessage[MESSAGE_COUNT];
 
     unsigned long _lastUpdate = 0;
+    unsigned long _lastResend = 0;
 
     static constexpr unsigned long UPDATE_INTERVAL = 1000;
-
-    unsigned long _lastBlink = 0;
-    bool _blinkState = true;
-
-    static constexpr unsigned long BLINK_INTERVAL = 500;
+    static constexpr unsigned long RESEND_INTERVAL = 5000;
 
     String buildCameraStatusMessage();
     String buildCameraInfoMessage();
     String buildCameraRemainingMessage();
 
-    void updateMessage1(
-        const String &message
-    );
-
-    void updateMessage2(
-        const String &message
-    );
-
-    void updateMessage3(
-        const String &message
+    void updateMessage(
+        uint8_t slot,
+        const String &message,
+        bool force
     );
 
     char batteryGlyph();
